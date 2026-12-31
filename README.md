@@ -3,12 +3,101 @@
 The `nvim`, `tmux` and `zsh` directories are GNU Stow packages. Run Stow
 from the repository root with `--target="$HOME"`.
 
+Install Git and GNU Stow first. Use a Nerd Font in your terminal for the
+icons. On WSL, set the font in your terminal application.
+
+Run the `--simulate` command first. If it reports conflicts, compare
+the existing files with the package and back them up outside the repository
+before running the install command. The `--ignore` options skip local logs
+and downloaded plugins that may be present in an existing checkout.
+
+## Neovim
+
+Use Neovim 0.12 or newer. The configuration uses its built-in syntax tree
+text objects. Install the following tools before the first launch.
+
+- **Tree-sitter** needs the `tree-sitter` CLI (0.26.1 or newer), a C compiler,
+  `curl` and `tar`. Check the CLI with `tree-sitter --version`.
+- **Mason** also uses `unzip` and `gzip`. Install Node.js and npm for Pyright.
+- **Telescope** uses `ripgrep` (`rg`) for live grep. Install `lazygit` if you
+  use the `Ctrl+g` shortcut.
+
+```sh
+mkdir -p "$HOME/.config"
+stow --simulate --verbose --ignore='nvim\.log' --target="$HOME" nvim
+stow --ignore='nvim\.log' --target="$HOME" nvim
+nvim
+```
+
+### First launch
+
+1. **Plugins.** Neovim clones [lazy.nvim](https://lazy.folke.io/usage)
+   and installs missing plugins automatically. Wait for installation to
+   finish. Open `:Lazy` (`Space l`) to check for errors. Run `:Lazy install`
+   to retry missing plugins. On a machine with existing plugins, run
+   [`:Lazy restore`](https://lazy.folke.io/usage/lockfile) to match the versions in
+   [lazy-lock.json](nvim/.config/nvim/lazy-lock.json). Use `:Lazy sync`
+   only when you intend to update plugins and the lockfile.
+2. **Parsers.** If `tree-sitter` is on `PATH`, Neovim installs the
+   [configured parsers](nvim/.config/nvim/lua/plugins/nvim-treesitter.lua)
+   in the background. Let the downloads and builds finish before quitting.
+   If you installed the CLI later, restart Neovim. Use `:TSInstall python`
+   to retry a single parser and `:TSUpdate` to update installed parsers.
+3. **Language servers.** Open `:Mason` (`Space m a`) and install the
+   servers you need. For Python, run `:MasonInstall pyright` and wait for
+   completion. If a package is missing from the list, run `:MasonUpdate`
+   to refresh the registry. For Scala, install a JDK and
+   [Coursier](https://get-coursier.io/docs/cli-installation), open a Scala
+   file to load `nvim-metals` and run `:MetalsInstall`.
+
+Restart Neovim after setup. For Python, start it from a project with an
+active `.venv`, open a Python file and run `:checkhealth vim.lsp` to verify
+that Pyright is attached. Use `:checkhealth lazy mason nvim-treesitter`
+to diagnose missing dependencies.
+
+## tmux
+
+Use a recent tmux (tested with 3.5a), Bash and `bc`. Install Python 3.8+
+if you want to rebuild the tmux-which-key menu from YAML. Check for an
+existing `~/.tmux.conf` first, as it takes precedence over the linked
+`~/.config/tmux/tmux.conf`.
+
+```sh
+stow --simulate --verbose --no-folding --ignore='tmux/plugins' --target="$HOME" tmux
+stow --no-folding --ignore='tmux/plugins' --target="$HOME" tmux
+```
+
+### Install plugins
+
+Clone [Tmux Plugin Manager (TPM)](https://github.com/tmux-plugins/tpm)
+once at the path used by [tmux.conf](tmux/.config/tmux/tmux.conf).
+
+```sh
+git clone https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"
+```
+
+Start a new server with `tmux`. If a server is already running, reload the
+configuration from a shell inside tmux instead.
+
+```sh
+tmux source-file "$HOME/.config/tmux/tmux.conf"
+```
+
+Press **Ctrl+Space**, release both keys, then press **Shift+i** (capital
+`I`). TPM installs and loads the declared plugins, including `tmux-sensible`,
+`tmux-resurrect` and `tmux-which-key`. Wait for the completion message.
+
+- **Ctrl+Space**, then **Space** opens the which-key menu.
+- **Ctrl+Space**, then **Shift+u** (capital `U`) opens the plugin updater.
+
+TPM detects the XDG configuration and installs plugins under
+`~/.config/tmux/plugins/`. On a fresh install, `--no-folding` links the
+individual configuration files so the downloaded plugins stay outside
+the dotfiles repository.
+
 ## Zsh
 
-Install Zsh, Git and GNU Stow. Select a Nerd Font in your terminal for the
-Powerlevel10k icons. On WSL, set the font in the Windows terminal application.
-
-On a new machine, clone the missing dependencies into your home directory.
+Install Zsh and clone the missing dependencies into your home directory.
 Skip each command if the corresponding directory is already installed.
 
 ```sh
